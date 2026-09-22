@@ -27,6 +27,8 @@ repo-steward resume <run-id>
 
 `reject` cancels the run and records the outcome; nothing pending ever lands.
 
+An approval, once decided, stays decided. If you approved and then changed your mind before resuming, or a resume failed and you want the run closed, use `cancel`; it ends the run as `cancelled` with nothing executed.
+
 ## Interruption
 
 If the process dies mid-step, the run is left RUNNING with a step in flight. `resume` marks that step interrupted, reconciles every journaled operation, and continues:

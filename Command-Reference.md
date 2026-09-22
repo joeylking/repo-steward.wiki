@@ -69,6 +69,14 @@ repo-steward reject  <run-id> [-approval ID] [-note TEXT] [-by NAME] [-data-dir 
 
 Decide the run's single pending approval, or a named one. `approve` recomputes the approval's hash from its stored fields first and refuses a mismatch. `reject` cancels the run and records the outcome. Neither continues the run; `resume` does.
 
+## cancel
+
+```
+repo-steward cancel <run-id> [-note TEXT] [-by NAME] [-data-dir DIR]
+```
+
+Ends a run that is not finished, without executing anything, as `cancelled`. A decided approval cannot be rejected, so this is the way to close a run that was approved but never resumed, or one you no longer want. It takes both the executor lock and the run's lock, so it refuses while another process is working on the run. A cancelled run cannot be resumed.
+
 ## runs
 
 ```

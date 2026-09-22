@@ -24,6 +24,10 @@ In baseline mode that is expected for any upgrade that needs a repair. Use model
 
 An approval is pending. `runs show <id>` shows its presentation; `approve` or `reject`, then `resume`.
 
+## I approved a run and want to close it instead
+
+`reject` only works on a pending approval. Use `repo-steward cancel <run-id>`; the run ends as `cancelled` and nothing is executed or pushed.
+
 ## Resume says it needs -fixture-proxy
 
 The run started with a fixture proxy and must continue under the same configuration; pass the same directory.
