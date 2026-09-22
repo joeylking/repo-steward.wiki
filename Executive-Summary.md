@@ -26,7 +26,7 @@ Version 0.1 performs the full path on synthetic repositories that reproduce comm
 
 ## What it does not do yet
 
-It has not been run against a real GitHub repository. It has only been measured with local models, whose repair quality is modest and honestly reported. It supports one language ecosystem, Go, and one repository layout, a single module. It is not designed to defend against a deliberately hostile repository; see [Security Model](Security-Model) for what is and is not claimed.
+It has been run against a real GitHub repository once, a private one of the author's, where it upgraded a patch version, paused for approval, and opened a pull request touching only the manifests. It has only been measured with local models, whose repair quality is modest and honestly reported. It supports one language ecosystem, Go, and one repository layout, a single module. It is not designed to defend against a deliberately hostile repository; see [Security Model](Security-Model) for what is and is not claimed.
 
 ## Cost and risk profile
 

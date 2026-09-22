@@ -13,11 +13,14 @@ Milestones 0 through 5 are complete. The shipped `docs/status.md` lists every co
 | 4 | eleven scored scenarios with hidden oracles, six more fixtures, `bench summarize`, committed results |
 | 5 | time limits and approval expiry in the runtime, security and architecture documents, decision records, tagged releases |
 
+## Done since v0.1.0
+
+- **A publication run against github.com**, 2026-09-22, on a private repository of the author's. It confirmed the real API and pull request flow and exposed one bug, a destination parsed from the origin remote was not persisted for resume, now fixed with a regression test.
+
 ## Awaiting a decision
 
 These are ready to run and are held for an explicit go-ahead, because each reaches outside the machine or costs money.
 
-- **A publication run against github.com.** Needs a throwaway repository and a fine-grained token. Everything is tested against the fake server; this would confirm the real API.
 - **Pinned real-module smoke scenarios.** Scenarios against public modules at pinned versions, needing network access during acquisition.
 - **One budgeted paid-provider measurement.** An opt-in flag, a key in the environment, the runtime's cost cap, and a result file, to compare a frontier model with the local ones on the same scenarios.
 

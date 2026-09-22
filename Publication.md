@@ -37,4 +37,4 @@ A branch named `repo-steward/<module>-<version>` at exactly the reviewed commit,
 
 ## Status
 
-Publication is tested end to end against a fake GitHub API server and a local bare repository, including interrupted and conflicting cases. It has not been run against github.com itself.
+Publication is tested end to end against a fake GitHub API server and a local bare repository, including interrupted and conflicting cases. It has run against github.com once, on 2026-09-22, against a private repository of the author's: a patch upgrade of pgx, approved by the operator, pushed as one branch with one pull request whose body carried the marker and the validated base commit. That run also exposed and fixed a bug where a destination parsed from the origin remote was not persisted for resume.

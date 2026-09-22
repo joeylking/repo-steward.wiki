@@ -45,4 +45,4 @@ A conflict ends the run as `publication_conflict` with the evidence in the resul
 
 ## Tests
 
-The fake GitHub server in `github/fake` reads refs from a local bare repository, so the push goes to a real Git remote and the API answers from the same state. Integration tests cover the approval binding, interruptions at each fault point, and every reconciliation row. Nothing has been run against github.com itself.
+The fake GitHub server in `github/fake` reads refs from a local bare repository, so the push goes to a real Git remote and the API answers from the same state. Integration tests cover the approval binding, interruptions at each fault point, and every reconciliation row. One run has gone against github.com, on 2026-09-22, against a private repository of the author's; it opened pull request #1 there and exposed the missing persistence of a parsed destination, which is now fixed and tested.
