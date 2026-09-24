@@ -8,7 +8,7 @@ Everything by default. Without `-publish`, a run makes no outbound connection ex
 
 In model mode, tool results are sent to the model: file contents the agent asks to read, directory listings, search hits, dependency source, diffs, and compiler and test output. The system prompt is fixed and contains no repository content. The model never sees the token, the data directory paths, run ids, or the policy.
 
-Only local models through Ollama are wired in, so in the shipped configuration this data goes to a server on the operator's machine or one they point `OLLAMA_HOST` at. A paid provider, if added, would send the same data to that provider; the decision to add one is explicit and documented in [Design Decisions](Design-Decisions).
+With `ollama:<model>` this data goes to a server on the operator's machine or one they point `OLLAMA_HOST` at. With `anthropic:<model>` the same data goes to that provider's API; the key is read from the environment and never persisted, and the provider runs only under an explicit cost cap. The default and every test path use the local provider; see [Design Decisions](Design-Decisions).
 
 ## What GitHub sees
 

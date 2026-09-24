@@ -71,6 +71,7 @@ Digests are in `internal/toolchain/toolchain.go`. `GOTOOLCHAIN=local` is set in 
 |---|---|
 | `GITHUB_TOKEN` | API and push credential when `-publish` is set; read at `maintain` and `resume`, never stored |
 | `OLLAMA_HOST` | Ollama server address; default `127.0.0.1:11434` |
+| `ANTHROPIC_API_KEY` or `CLAUDE_KEY` | key for the paid provider; read at `maintain`, `resume`, and `bench run`, never stored |
 | `DOCKER_HOST` | engine socket as `unix:///path`; otherwise well-known local sockets are tried |
 | `XDG_DATA_HOME` | data directory root |
 

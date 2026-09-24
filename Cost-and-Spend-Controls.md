@@ -2,9 +2,9 @@
 
 ## Model spend
 
-Development and testing make no paid model calls. The only wired provider is a local Ollama server, which has no per-call price. Continuous integration runs model mode from recordings with the server address pointed at a closed port, so a test cannot reach a live model by accident.
+Development and testing make no paid model calls. The development provider is a local Ollama server, which has no per-call price. Continuous integration runs model mode from recordings with the server address pointed at a closed port, so a test cannot reach a live model by accident.
 
-If a paid provider is added, the runtime's accounting already enforces the limits it would need:
+The paid provider, `anthropic:<model>`, is constructed by no test or CI path. `maintain` refuses it without `-max-cost-usd`; `bench run` refuses it without both `-max-cost-usd` per run and `-max-total-cost-usd`, and stops before any run whose cap could push the total past the budget. The runtime enforces the caps:
 
 | Limit | Enforced |
 |---|---|
@@ -14,7 +14,7 @@ If a paid provider is added, the runtime's accounting already enforces the limit
 | estimated cost per run | on recorded totals plus a projection, using a price table |
 | ambiguous calls | charged at the conservative estimate |
 
-A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 4096 output tokens per call, and two million total tokens. `bench run` adds a total call budget across all its runs.
+A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 4096 output tokens per call, and two million total tokens. `bench run` adds a total call budget and a total cost budget across all its runs. Estimates are conservative: cache writes are charged at their higher rate and the next call is projected at its maximum, so the estimated cost is at or above the bill.
 
 ## Compute
 

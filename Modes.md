@@ -18,7 +18,7 @@ A model decides. Each step, the agent renders the run's recorded steps into a me
 
 The system prompt is fixed and never contains repository content. Files, dependency sources, and command output reach the model only inside tool results, each labelled as data. The model has no handle to the policy, the store, the network, or a shell.
 
-Only local models through Ollama are wired in. That is a decision, not a gap: nothing in development or testing should make a paid call. A paid provider, if one is added, is for an explicit, budgeted measurement.
+Two providers are wired: `ollama:<model>` for local models, and `anthropic:<model>` for paid measurements. Nothing in development, tests, or CI constructs the paid one; it refuses to run without a known price and a `-max-cost-usd` cap. That split is a decision, not a gap: the workflow is built against free models, and the paid model is an instrument for measuring the gap between them.
 
 ### Recording and replay
 

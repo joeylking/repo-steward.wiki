@@ -20,7 +20,7 @@ The model reads untrusted content and can be wrong or manipulated. Local edits a
 
 ## 5. Local models during development; paid calls only as a measurement
 
-Live paid calls are unnecessary to build the mechanics, make tests slow and non-reproducible, and risk uncontrolled spend or a key in the wrong place. A local model gives a real tool-calling loop for free, and recordings make model mode replayable in CI with the server unreachable. Local model quality is lower, which the benchmarks show honestly. A paid provider remains the right instrument for one explicit, budgeted measurement, never for the workflow.
+Live paid calls are unnecessary to build the mechanics, make tests slow and non-reproducible, and risk uncontrolled spend or a key in the wrong place. A local model gives a real tool-calling loop for free, and recordings make model mode replayable in CI with the server unreachable. Local model quality is lower, which the benchmarks show honestly. A paid provider is the right instrument for explicit, budgeted measurements, never for the workflow; one was made on 2026-09-24 under a five-dollar cap, and the provider refuses to run without a price and a cap.
 
 ## 6. Persisted state and journals, not event replay
 

@@ -22,11 +22,11 @@ Changing the prompt changes every request, which invalidates all recordings. Re-
 
 ## Models
 
-The runtime defines a model interface: a request with a system prompt, messages, tools, and an output cap; a response with text, tool uses, usage, and stop reason. Repo Steward wires one implementation.
+The runtime defines a model interface: a request with a system prompt, messages, tools, and an output cap; a response with text, tool uses, usage, and stop reason. Repo Steward wires two implementations.
 
 **Ollama.** `model/ollama` talks to a local server at `OLLAMA_HOST` using its chat endpoint with tools. Names are `ollama:<model>`. Two models have been benchmarked: `qwen3:30b-a3b`, which follows the tool protocol well, and `gpt-oss:20b`, which frequently has its output rejected by the server as an unparseable tool call under this prompt.
 
-No paid provider is wired. That is a decision: no development or test path should be able to make a paid call, and a provider added later is for one explicit, budgeted measurement.
+**Claude.** `model/anthropic` talks to the Messages API. Names are `anthropic:<model>`. The key comes from `ANTHROPIC_API_KEY` or `CLAUDE_KEY` and is never persisted. The adapter carries a price table from the published price list and refuses a model it has no price for; cache writes, which cost more than base input, are charged as input at that multiple so the cost cap never undercounts. Nothing in tests or CI constructs it, and `maintain` and `bench` refuse it without a cost cap. It exists for explicit, budgeted measurements; see [Evidence and Benchmark Results](Evidence-and-Benchmark-Results).
 
 ## Accounting
 

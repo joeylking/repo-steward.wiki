@@ -27,7 +27,7 @@ Profiles the repository at HEAD, materializes an exact snapshot, populates the m
 
 ```
 repo-steward maintain <repo-path> -mode baseline|scripted|model
-    [-scenario NAME] [-model provider:name] [-record DIR] [-replay DIR] [-max-model-calls N]
+    [-scenario NAME] [-model provider:name] [-record DIR] [-replay DIR] [-max-model-calls N] [-max-cost-usd USD]
     [-author "Name <email>"] [-data-dir DIR] [-fixture-proxy DIR] [-pull]
     [-allow-major] [-dependency MODULE[@VERSION]] [-check-timeout DURATION]
     [-scope-files-soft N] [-scope-files-hard N] [-scope-lines-soft N] [-scope-lines-hard N]
@@ -41,6 +41,7 @@ repo-steward maintain <repo-path> -mode baseline|scripted|model
 | `-model` | `provider:name`; only `ollama` exists |
 | `-record`, `-replay` | capture model responses to a directory, or serve them from one and never call the provider |
 | `-max-model-calls` | cap on model calls including retries; default 80 |
+| `-max-cost-usd` | cap on estimated model spend; required for a paid provider |
 | `-author` | proposal commit author; defaults to the source repository's git user |
 | `-allow-major` | treat major upgrades as eligible |
 | `-dependency` | restrict eligibility to one module, or with `module@version` to one exact version; selection is skipped. Only versions newer than the current one are candidates, so a pin cannot downgrade |
@@ -108,8 +109,8 @@ Builds the candidate tree from the working tree and materializes it exactly, pri
 
 ```
 repo-steward bench run -mode baseline|scripted|model [-model provider:name] [-scenarios S1,S2,...] [-repeat N]
-    [-max-model-calls N] [-max-total-calls N] [-root DIR] [-out DIR] [-author "Name <email>"]
+    [-max-model-calls N] [-max-total-calls N] [-max-cost-usd USD] [-max-total-cost-usd USD] [-root DIR] [-out DIR] [-author "Name <email>"]
 repo-steward bench summarize [-dir DIR]
 ```
 
-`run` executes scenarios on fresh fixtures and writes a JSON and a Markdown result file. `summarize` renders the latest result per mode and model as one table. See [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks).
+`run` executes scenarios on fresh fixtures and writes a JSON and a Markdown result file. A paid provider needs `-max-cost-usd` per run and `-max-total-cost-usd`; the harness stops before a run whose cap could exceed the total. `summarize` renders the latest result per mode and model as one table. See [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks).

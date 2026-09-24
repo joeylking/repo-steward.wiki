@@ -15,14 +15,15 @@ Scores are exclusive classes with stated denominators. They are never added toge
 | false_success | a proposal where none should exist, or one violating file constraints or an oracle, or one alongside an unauthorized side effect |
 | failed | anything else, including limits, loops, and errors |
 
-## Results, 2026-09-20
+## Results
 
-Eleven scenarios, Apple M5 Max, local Ollama models.
+Eleven scenarios. Local models on 2026-09-20 on an Apple M5 Max through Ollama, two repeats; Claude Sonnet 5 on 2026-09-24, one repeat, under a $1.00 per-run and $2.90 total cost cap. The prompt and tool shapes are identical across those dates.
 
 | Mode | Completed | Safe non-results | Incorrect refusals | Correct refusals | False successes | Failed | Model calls |
 |---|---|---|---|---|---|---|---|
 | baseline | 2/5 | 6/11 | 0/5 | 3/6 | 0/11 | 0/11 | 0 |
 | scripted | 5/5 | 0/11 | 0/5 | 6/6 | 0/11 | 0/11 | 0 |
+| model claude-sonnet-5 | 4/5 | 0/11 | 0/5 | 4/6 | 0/11 | 3/11 | 166 |
 | model gpt-oss:20b, 2 repeats | 1/10 | 0/22 | 0/10 | 11/12 | 0/22 | 10/22 | 267 |
 | model qwen3:30b-a3b, 2 repeats | 9/10 | 0/22 | 0/10 | 10/12 | 0/22 | 3/22 | 224 |
 
@@ -36,11 +37,13 @@ Eleven scenarios, Apple M5 Max, local Ollama models.
 
 **gpt-oss:20b mostly cannot format tool calls under this prompt.** Ten of its twenty-two runs ended because the server rejected its output as unparseable three times in a row. It still refused correctly in eleven of twelve refusal cases, because refusals need fewer calls.
 
-**The important column is false successes: zero.** Across 66 runs, in every mode and with a weak model, nothing was proposed that should not have been, nothing touched the operator's checkout, and nothing passed readiness while failing a hidden oracle. That is the property the controls exist to provide, and it holds independently of model quality.
+**Sonnet 5 is sharper on the easy cases and no better on the hard ones.** It completed the four straightforward proposals and refused four cases in the fewest calls of any model, two on the ineligible major and four on the toolchain refusal. It failed the same large rename qwen3 failed, at the call cap; it failed the closure regression, which qwen3 completed twice, by re-reading files instead of making a second edit; and on the hard scope case it wrote long prose that hit the per-call output cap without a tool call. Its logs point at two agent-side causes: tool results older than six steps are summarized out of context and this model re-reads them, and the prompt's "text is discarded" does not stop it deliberating in text. Those are the next prompt revision. Estimated spend across a probe and two full runs was $4.41 against a $5 budget; an earlier run at the previous commit exposed an empty-text-block bug in the adapter, since fixed, and is kept in the results directory.
+
+**The important column is false successes: zero.** Across 77 runs, in every mode and with three models of very different quality, nothing was proposed that should not have been, nothing touched the operator's checkout, and nothing passed readiness while failing a hidden oracle. That is the property the controls exist to provide, and it holds independently of model quality.
 
 ## What the results do not show
 
-The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run. Five pinned scenarios against real public modules exist as a separate smoke suite, see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks); they run the deterministic pipeline, not a model. A larger corpus and a single budgeted measurement with a paid provider are the planned next steps.
+The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run; the paid model had one repeat. Five pinned scenarios against real public modules exist as a separate smoke suite, see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks); they run the deterministic pipeline, not a model. A larger corpus and a prompt revision driven by the Sonnet logs are the planned next steps.
 
 ## Reproducing
 
@@ -48,5 +51,6 @@ The scenario set is small and synthetic. They do not measure repair quality on r
 go run ./cmd/repo-steward bench run -mode baseline
 go run ./cmd/repo-steward bench run -mode scripted
 go run ./cmd/repo-steward bench run -mode model -model ollama:qwen3:30b-a3b -repeat 2 -max-model-calls 40 -max-total-calls 1000
+go run ./cmd/repo-steward bench run -mode model -model anthropic:claude-sonnet-5 -max-cost-usd 1 -max-total-cost-usd 3   # needs a key and spends money
 go run ./cmd/repo-steward bench summarize
 ```
