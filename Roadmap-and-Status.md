@@ -16,12 +16,12 @@ Milestones 0 through 5 are complete. The shipped `docs/status.md` lists every co
 ## Done since v0.1.0
 
 - **A publication run against github.com**, 2026-09-22, on a private repository of the author's. It confirmed the real API and pull request flow and exposed one bug, a destination parsed from the origin remote was not persisted for resume, now fixed with a regression test.
+- **Pinned smoke scenarios against public modules**, 2026-09-24. Five scenarios on labstack/echo, go-playground/validator, and schollz/progressbar at pinned commits, run through the public module proxy on demand and weekly. They exposed two defects the synthetic fixtures had hidden: library-only modules could not be built, and a `go.mod` under `_examples` was refused as a nested module. Both fixed with unit tests. See [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks).
 
 ## Awaiting a decision
 
 These are ready to run and are held for an explicit go-ahead, because each reaches outside the machine or costs money.
 
-- **Pinned real-module smoke scenarios.** Scenarios against public modules at pinned versions, needing network access during acquisition.
 - **One budgeted paid-provider measurement.** An opt-in flag, a key in the environment, the runtime's cost cap, and a result file, to compare a frontier model with the local ones on the same scenarios.
 
 ## Candidates for later

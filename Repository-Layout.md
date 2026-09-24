@@ -39,6 +39,7 @@ Repo Steward is one Go module with a single command and a set of internal packag
 | `lock` | exclusive OS file locks | none |
 | `faultpoint` | fault injection points, compiled in only under the `faultinject` build tag | none |
 | `testtmp` | temporary directories the container engine can see, for integration tests | none |
+| `smoke` | pinned scenarios against real public modules, under the `smoke` build tag | `steward`, `deps`, `gitx` |
 | `model/ollama` | the Ollama adapter implementing the runtime's model interface | the runtime |
 
 ## Other directories
@@ -51,6 +52,7 @@ Repo Steward is one Go module with a single command and a set of internal packag
 | `internal/fixture/testdata/fixtures/modules/<path>@<version>` | fixture dependency modules served by the proxy |
 | `internal/scenario/testdata/scenarios/*.json` | scenario declarations |
 | `internal/steward/testdata/recordings/<model>/<fixture>` | recorded model responses replayed in CI |
+| `.github/workflows/smoke.yml` | the smoke scenarios against public modules, on demand and weekly |
 | `.github/workflows/ci.yml` | unit, integration, fault-injection, replay, publication, and approval smoke jobs |
 
 ## Where to start reading

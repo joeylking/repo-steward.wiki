@@ -18,7 +18,7 @@ Note that `go run` reports every non-zero exit as 1. Build the binary when you n
 ## inspect
 
 ```
-repo-steward inspect <repo-path> [-data-dir DIR] [-fixture-proxy DIR] [-pull] [-allow-major] [-dependency MODULE] [-check-timeout DURATION]
+repo-steward inspect <repo-path> [-data-dir DIR] [-fixture-proxy DIR] [-pull] [-allow-major] [-dependency MODULE[@VERSION]] [-check-timeout DURATION]
 ```
 
 Profiles the repository at HEAD, materializes an exact snapshot, populates the module cache, discovers candidates, and validates the baseline. Makes no model call and no mutation. The working tree may be dirty; the report says so and uses HEAD's tree.
@@ -29,7 +29,7 @@ Profiles the repository at HEAD, materializes an exact snapshot, populates the m
 repo-steward maintain <repo-path> -mode baseline|scripted|model
     [-scenario NAME] [-model provider:name] [-record DIR] [-replay DIR] [-max-model-calls N]
     [-author "Name <email>"] [-data-dir DIR] [-fixture-proxy DIR] [-pull]
-    [-allow-major] [-dependency MODULE] [-check-timeout DURATION]
+    [-allow-major] [-dependency MODULE[@VERSION]] [-check-timeout DURATION]
     [-scope-files-soft N] [-scope-files-hard N] [-scope-lines-soft N] [-scope-lines-hard N]
     [-publish [-destination owner/repo] [-github-api URL] [-push-url URL]] [-trace]
 ```
@@ -43,7 +43,7 @@ repo-steward maintain <repo-path> -mode baseline|scripted|model
 | `-max-model-calls` | cap on model calls including retries; default 80 |
 | `-author` | proposal commit author; defaults to the source repository's git user |
 | `-allow-major` | treat major upgrades as eligible |
-| `-dependency` | restrict eligibility to one module; selection is skipped |
+| `-dependency` | restrict eligibility to one module, or with `module@version` to one exact version; selection is skipped. Only versions newer than the current one are candidates, so a pin cannot downgrade |
 | `-scope-*` | soft and hard limits on changed source files and lines; see [Configuration](Configuration) |
 | `-publish` | verify the destination now and allow publication after approval; the token is read from `GITHUB_TOKEN` |
 | `-destination` | `owner/repo` on github.com; otherwise parsed from the source's `origin` remote |

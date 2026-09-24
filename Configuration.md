@@ -27,7 +27,7 @@ The module cache is written by the Go toolchain with read-only permissions. To d
 | Flag | Default | Effect |
 |---|---|---|
 | `-allow-major` | off | majors become eligible |
-| `-dependency MODULE` | none | only this module is eligible; selection is skipped |
+| `-dependency MODULE[@VERSION]` | none | only this module, or only this exact version of it, is eligible; selection is skipped; an older pin yields no candidate |
 
 Pre-release and pseudo-versions are never eligible. Minor and patch upgrades are eligible by default.
 

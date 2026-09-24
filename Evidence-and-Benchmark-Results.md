@@ -40,7 +40,7 @@ Eleven scenarios, Apple M5 Max, local Ollama models.
 
 ## What the results do not show
 
-The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run. Pinned real-module scenarios, a larger corpus, and a single budgeted measurement with a paid provider are the planned next steps.
+The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run. Five pinned scenarios against real public modules exist as a separate smoke suite, see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks); they run the deterministic pipeline, not a model. A larger corpus and a single budgeted measurement with a paid provider are the planned next steps.
 
 ## Reproducing
 

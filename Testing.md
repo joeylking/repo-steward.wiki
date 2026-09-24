@@ -34,6 +34,14 @@ Model mode in CI uses recordings with the server pointed at a closed port. A mis
 
 The CI workflow runs the quick start on fixtures with a built binary and checks exit codes. It must be a built binary: `go run` reports every non-zero exit as 1.
 
+## Smoke against public modules
+
+```sh
+go test -tags smoke -count=1 -p 1 -v ./internal/smoke/
+```
+
+Clones pinned public repositories and runs the deterministic pipeline through the real module proxy. Needs the network and the pinned images for Go 1.25 and 1.26. Runs in its own workflow on demand and weekly.
+
 ## Live model runs
 
 Not in CI. Locally, with Ollama running:
