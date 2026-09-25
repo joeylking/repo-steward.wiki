@@ -14,15 +14,17 @@ A declared list of tool calls is replayed through the runtime, the full tool set
 
 ## model
 
-A model decides. Each step, the agent renders the run's recorded steps into a message list, asks the model through the runtime's accounting caller, and turns the first tool call in the reply into a decision. The runtime then validates the arguments, evaluates policy, and executes or refuses exactly as in the other modes.
+A model decides. Each step, the agent renders the run's recorded steps into a message list, asks the model through the runtime's accounting caller, and turns the first tool call in the reply into a decision. The runtime then validates the arguments, evaluates policy, and executes or refuses exactly as in the other modes. The rendering and the reply mapping are the runtime's `render` package; the facts, the prompt, the opening message, and the tool-result format are Repo Steward's.
+
+A reply with no executable tool call, or one cut off by the per-call output cap, is recorded as an invalid decision: it costs a step, shows up in `runs show` and the event log, and the next request tells the model what was wrong and asks for exactly one tool call. Nothing partial is executed, and there is no second model call hidden inside one step.
 
 The system prompt is fixed and never contains repository content. Files, dependency sources, and command output reach the model only inside tool results, each labelled as data. The model has no handle to the policy, the store, the network, or a shell.
 
-Two providers are wired: `ollama:<model>` for local models, and `anthropic:<model>` for paid measurements. Nothing in development, tests, or CI constructs the paid one; it refuses to run without a known price and a `-max-cost-usd` cap. That split is a decision, not a gap: the workflow is built against free models, and the paid model is an instrument for measuring the gap between them.
+Two providers are wired, both the runtime's own adapters: `ollama:<model>` for local models, and `anthropic:<model>` for paid measurements. Nothing in development, tests, or CI constructs the paid one; it refuses to run without a key, without a known price, and without a `-max-cost-usd` cap. That split is a decision, not a gap: the workflow is built against free models, and the paid model is an instrument for measuring the gap between them.
 
 ### Recording and replay
 
-`-record DIR` stores every model response keyed by the exact request. `-replay DIR` serves those responses and never calls the provider, which is how model mode runs in CI with the server pointed at a closed port. A recording is invalidated by any change to the system prompt, a tool's description or schema, or the shape of a tool result, because those are part of the request. Re-record after such changes.
+`-record DIR` stores every model response keyed by the exact request. `-replay DIR` serves those responses and never calls the provider, which is how model mode runs in CI with the server pointed at a closed port. A recording is invalidated by any change to the system prompt, a tool's description or schema, or the shape of a tool result, because those are part of the request. Re-record after such changes. Moving the renderer into the runtime was not such a change: it reproduces the previous renderer byte for byte, and the committed recordings replay unchanged.
 
 ## Choosing a mode
 

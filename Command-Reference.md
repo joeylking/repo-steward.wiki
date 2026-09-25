@@ -41,7 +41,7 @@ repo-steward maintain <repo-path> -mode baseline|scripted|model
 | `-model` | `provider:name`; only `ollama` exists |
 | `-record`, `-replay` | capture model responses to a directory, or serve them from one and never call the provider |
 | `-max-model-calls` | cap on model calls including retries; default 80 |
-| `-max-cost-usd` | cap on estimated model spend; required for a paid provider |
+| `-max-cost-usd` | cap on estimated model spend, written as `5`, `4.41`, or `$0.50`; required for a paid provider |
 | `-author` | proposal commit author; defaults to the source repository's git user |
 | `-allow-major` | treat major upgrades as eligible |
 | `-dependency` | restrict eligibility to one module, or with `module@version` to one exact version; selection is skipped. Only versions newer than the current one are candidates, so a pin cannot downgrade |
@@ -85,7 +85,7 @@ repo-steward runs list [-data-dir DIR]
 repo-steward runs show <run-id> [-events] [-data-dir DIR]
 ```
 
-`list` prints every task with its mode, source, outcome, runtime status, and step count. `show` prints the task, the run, every step with its tool, status, policy verdict, and observation summary, the approvals, the proposals, and the promotions; `-events` adds the full event log.
+`list` prints every task with its mode, source, outcome, runtime status, step count, and the id of a single pending approval when the run is waiting for one. `show` prints the task, the run, every step with its tool, decision kind, status, policy verdict, observation kind, and summary, the approvals, the proposals, and the promotions; `-events` adds the full event log. The run and step rows are the runtime's own read models (`view.Summary`, `view.Steps`), so their field names match `agentrt`'s operator output; the task, proposal, and promotion sections are Repo Steward's.
 
 ## fixture
 

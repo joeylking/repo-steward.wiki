@@ -34,7 +34,7 @@ The run started with a fixture proxy and must continue under the same configurat
 
 ## The model produced no tool call, or the server rejected its output
 
-Local models sometimes narrate instead of acting or emit a malformed tool call. The agent nudges once; the runtime retries transient server errors with backoff and records every attempt; the run ends with `model_unavailable` or `goal_failed` and no claim. The benchmarks report how often this happens per model.
+Local models sometimes narrate instead of acting or emit a malformed tool call. A reply with no executable tool call is recorded as an invalid decision and nudged on the next step, so it costs one step and appears in `runs show`; three such steps in a row end the run on the consecutive-failure limit. The runtime retries transient server errors with backoff and records every attempt; the run ends with `model_unavailable` or `goal_failed` and no claim. The benchmarks report how often this happens per model.
 
 ## A recording no longer replays
 

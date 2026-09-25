@@ -15,7 +15,7 @@ Repo Steward is one Go module with a single command and a set of internal packag
 | `steward` | the orchestration for `inspect`, `maintain` in every mode, `resume`, outcomes, publication capture, result rendering | almost everything below |
 | `bench` | scenario execution, scoring, result files, summaries | `steward`, `scenario`, `fixture`, `modproxy` |
 | `inspect` | the read-only pipeline: profile, snapshot, cache, discovery, baseline | `repo`, `snapshot`, `sandbox`, `validate`, `deps` |
-| `agent` | the model-driven agent: fixed system prompt, message rendering, one-nudge protocol | the runtime, `tools` names |
+| `agent` | the model-driven agent: the facts, the fixed system prompt, the opening message, and the labelled tool-result format; the rendering and the reply mapping are the runtime's `render` | the runtime, `tools` names |
 | `scenario` | embedded scripted scenarios with expectations, oracles, and overrides | `fixture` names |
 | `tools` | the agent's tool set: seven read-only, four mutating, three terminal | `session`, `manifest`, `validate`, `proposal`, `publish`, `workspace` |
 | `policy` | the runtime policy: phase gating, eligibility, projected scope, budgets, publication approval | `session` facts |
@@ -40,7 +40,19 @@ Repo Steward is one Go module with a single command and a set of internal packag
 | `faultpoint` | fault injection points, compiled in only under the `faultinject` build tag | none |
 | `testtmp` | temporary directories the container engine can see, for integration tests | none |
 | `smoke` | pinned scenarios against real public modules, under the `smoke` build tag | `steward`, `deps`, `gitx` |
-| `model/ollama` | the Ollama adapter implementing the runtime's model interface | the runtime |
+
+## What the runtime supplies instead
+
+These were written here and were deleted once the runtime shipped them, so there is one copy to fix and one set of tests to trust.
+
+| Was | Now |
+|---|---|
+| `model/ollama`, `model/anthropic` | `agent-runtime/providers/ollama` and `agent-runtime/providers/anthropic`, nested modules with their own `go.mod`, plus the shared `providers` helpers for transport classification, price lookup, and dollar parsing |
+| the price table and the "a paid model runs only with a known price" refusal | `anthropic.Prices()` with `providers.PriceFor`; a local model is priced free with `ollama.Free` |
+| the renderer and the reply-to-decision mapping in `agent` | `agent-runtime/render`, configured with this repository's hooks |
+| the stderr trace observer in `cmd/repo-steward` | `agent-runtime/trace.Writer`, the identical format |
+| the flattening of runtime rows in `runs list` and `runs show`, and the "one pending approval" selection in `approve` and `reject` | `agent-runtime/view`: `Summary`, `Steps`, `PendingApproval`. The joins with this repository's task, proposal, and promotion tables stay here |
+| the two hand-built `require_approval` decisions in `policy` | `agentrt.NeedApproval` |
 
 ## Other directories
 

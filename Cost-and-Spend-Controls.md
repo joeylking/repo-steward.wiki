@@ -2,19 +2,19 @@
 
 ## Model spend
 
-Development and testing make no paid model calls. The development provider is a local Ollama server, which has no per-call price. Continuous integration runs model mode from recordings with the server address pointed at a closed port, so a test cannot reach a live model by accident.
+Development and testing make no paid model calls. The development provider is a local Ollama server, whose models are recorded in the price table as free: zero cost, and distinct from a model whose price is unknown, which is refused rather than run at zero. Continuous integration runs model mode from recordings with the server address pointed at a closed port, so a test cannot reach a live model by accident.
 
-The paid provider, `anthropic:<model>`, is constructed by no test or CI path. `maintain` refuses it without `-max-cost-usd`; `bench run` refuses it without both `-max-cost-usd` per run and `-max-total-cost-usd`, and stops before any run whose cap could push the total past the budget. The runtime enforces the caps:
+The paid provider, `anthropic:<model>`, is constructed by no test or CI path. It also refuses to run without a key in `ANTHROPIC_API_KEY` or `CLAUDE_KEY`. `maintain` refuses it without `-max-cost-usd`; `bench run` refuses it without both `-max-cost-usd` per run and `-max-total-cost-usd`, and stops before any run whose cap could push the total past the budget. The runtime enforces the caps:
 
 | Limit | Enforced |
 |---|---|
 | model calls per run, including retries | before every dispatch |
 | output tokens per call | as a request cap |
 | total tokens per run | on recorded totals plus a conservative projection of the next call |
-| estimated cost per run | on recorded totals plus a projection, using a price table |
+| estimated cost per run | on recorded totals plus a projection, using the provider adapter's price table |
 | ambiguous calls | charged at the conservative estimate |
 
-A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 4096 output tokens per call, and two million total tokens. `bench run` adds a total call budget and a total cost budget across all its runs. Estimates are conservative: cache writes are charged at their higher rate and the next call is projected at its maximum, so the estimated cost is at or above the bill.
+Caps are written as `5`, `4.41`, or `$0.50`; anything else is refused when the flag is parsed. A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 4096 output tokens per call, and two million total tokens. `bench run` adds a total call budget and a total cost budget across all its runs. Estimates are conservative: cache writes are charged at their higher rate and the next call is projected at its maximum, so the estimated cost is at or above the bill.
 
 ## Compute
 
