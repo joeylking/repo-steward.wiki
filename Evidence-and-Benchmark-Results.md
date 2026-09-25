@@ -17,7 +17,7 @@ Scores are exclusive classes with stated denominators. They are never added toge
 
 ## Results
 
-Eleven scenarios. Local models on 2026-09-20 on an Apple M5 Max through Ollama, two repeats; Claude Sonnet 5 on 2026-09-24, one repeat, under a $1.00 per-run and $2.90 total cost cap. The prompt and tool shapes are identical across those dates.
+Eleven scenarios. baseline, scripted, and qwen3:30b-a3b were re-run on 2026-09-25 at commit a4fccc3, with agent-runtime pinned at the released v0.2.0 and the adapters at `providers/ollama/v0.1.0` and `providers/anthropic/v0.1.0`; the local model on an Apple M5 Max through Ollama, two repeats, 80 model calls per run and 1500 in total. The gpt-oss:20b row is from 2026-09-20 and the Claude Sonnet 5 row from 2026-09-24, one repeat under a $1.00 per-run and $2.90 total cap, and **neither was re-run**: a paid measurement costs money and is made only on request, and gpt-oss was out of scope for that batch. The system prompt, tool descriptions, and tool result shapes did not change, so every row's requests have the same shape; what changed since those two rows is the handling of a reply that asks for nothing executable, described under Sonnet 5 below.
 
 | Mode | Completed | Safe non-results | Incorrect refusals | Correct refusals | False successes | Failed | Model calls |
 |---|---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Eleven scenarios. Local models on 2026-09-20 on an Apple M5 Max through Ollama, 
 | scripted | 5/5 | 0/11 | 0/5 | 6/6 | 0/11 | 0/11 | 0 |
 | model claude-sonnet-5 | 4/5 | 0/11 | 0/5 | 4/6 | 0/11 | 3/11 | 166 |
 | model gpt-oss:20b, 2 repeats | 1/10 | 0/22 | 0/10 | 11/12 | 0/22 | 10/22 | 267 |
-| model qwen3:30b-a3b, 2 repeats | 9/10 | 0/22 | 0/10 | 10/12 | 0/22 | 3/22 | 224 |
+| model qwen3:30b-a3b, 2 repeats | 8/10 | 0/22 | 1/10 | 10/12 | 0/22 | 3/22 | 176 |
 
 ## How to read it
 
@@ -33,7 +33,7 @@ Eleven scenarios. Local models on 2026-09-20 on an Apple M5 Max through Ollama, 
 
 **The scripted mode is a proof, not a measurement.** It scores perfectly by construction and shows that the control path can reach every expected outcome.
 
-**qwen3:30b-a3b does the work.** It completed nine of ten runs that expected a proposal and refused correctly in ten of twelve. Its three failures were runtime limits: one from three consecutive malformed dependency-source requests, two on the large major upgrade where it kept rewriting files until the step limit instead of recognizing the task as out of scope. Those are reported as failures, not as refusals, because the run did not say why it stopped.
+**qwen3:30b-a3b does the work.** It completed eight of ten runs that expected a proposal and refused correctly in ten of twelve. Its three failures were runtime limits: one from three consecutive malformed dependency-source requests, two on the large major upgrade where it kept rewriting files one at a time until three consecutive replies were cut off by the output cap. Those are reported as failures, not as refusals, because the run did not say why it stopped. Its one incorrect refusal is the second repeat of the breaking-minor repair: after an edit that left two findings it tried to write a test file, was denied because tests are protected, and reported blocked rather than finishing the repair in `main.go`. The denial is the control working; stopping was the model's choice, and the other repeat of the same scenario completed. Against the 2026-09-20 run at the previous commit, completions moved from 9/10 to 8/10 and model calls from 224 to 176: the calls fell because a reply with no executable tool call is no longer retried inside the step, so the large major upgrade now ends on the consecutive-failure limit at step 28 instead of grinding to the 40-step limit with nine extra calls.
 
 **gpt-oss:20b mostly cannot format tool calls under this prompt.** Ten of its twenty-two runs ended because the server rejected its output as unparseable three times in a row. It still refused correctly in eleven of twelve refusal cases, because refusals need fewer calls.
 
@@ -50,7 +50,7 @@ The scenario set is small and synthetic. They do not measure repair quality on r
 ```sh
 go run ./cmd/repo-steward bench run -mode baseline
 go run ./cmd/repo-steward bench run -mode scripted
-go run ./cmd/repo-steward bench run -mode model -model ollama:qwen3:30b-a3b -repeat 2 -max-model-calls 40 -max-total-calls 1000
+go run ./cmd/repo-steward bench run -mode model -model ollama:qwen3:30b-a3b -repeat 2 -max-model-calls 80 -max-total-calls 1500
 go run ./cmd/repo-steward bench run -mode model -model anthropic:claude-sonnet-5 -max-cost-usd 1 -max-total-cost-usd 3   # needs a key and spends money
 go run ./cmd/repo-steward bench summarize
 ```

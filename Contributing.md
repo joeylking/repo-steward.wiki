@@ -24,8 +24,17 @@
 Repo Steward pins a released version of agent-runtime. For local work on both, a `go.work` covering the two modules is convenient and should stay uncommitted. To bump the pin after a runtime release:
 
 ```sh
-GOWORK=off go get github.com/joeylking/agent-runtime@v0.1.0
+GOWORK=off go get github.com/joeylking/agent-runtime@v0.2.0 \
+  github.com/joeylking/agent-runtime/providers/ollama@v0.1.0 \
+  github.com/joeylking/agent-runtime/providers/anthropic@v0.1.0
+GOWORK=off go mod tidy
 ```
+
+The provider adapters are nested modules with their own tags
+(`providers/ollama/v0.1.0`, `providers/anthropic/v0.1.0`), so each is
+requested separately. Run the bump with `GOWORK=off` so it resolves from
+`go.mod` as CI does; an uncommitted `go.work` would otherwise shadow the
+released tags.
 
 Runtime abstractions are added only when this project needs them.
 
