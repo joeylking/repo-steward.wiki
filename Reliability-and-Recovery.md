@@ -33,6 +33,8 @@ The runtime marks an in-flight step interrupted, calls Repo Steward's reconcilia
 
 An exclusive OS lock per run and per data directory. Held by a suspended process, released by a killed one, never taken over. A second process on the same run is refused immediately.
 
+agent-runtime additionally leases a RUNNING run in the database to the process executing it, renewed on a heartbeat. Unlike the OS lock, a crash does not release this lease early: it stays recorded as live until it expires (30 seconds by default), so `resume` right after a crash is refused with the lease's owner and expiry rather than racing a process that may still be alive. Waiting out the expiry, then resuming again, is the recovery path; see [Runs, Approvals and Resume](Runs-Approvals-and-Resume#locks).
+
 ## Verification
 
 Fault points at each journaled write are compiled in under a build tag. Tests build that binary, kill it at each point, run recovery, and assert the workspace, the journal, and the remote agree. Publication interruption is tested against a fake GitHub API backed by a real bare repository.
@@ -43,3 +45,4 @@ Fault points at each journaled write are compiled in under a build tag. Tests bu
 - After a crash, run `runs show <id>` before `resume` to see the last step and any pending approval.
 - Do not delete a run directory while a process might hold its lock.
 - If `resume` reports a conflict, read the evidence in the result; the remote or the workspace was changed by something other than this tool.
+- If `resume` reports the run is still leased, wait for the expiry it names (30 seconds by default after a crash, under the runtime's default lease TTL) and resume again; do not kill or resume a process that is genuinely still running.

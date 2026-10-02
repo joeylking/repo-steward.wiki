@@ -31,7 +31,7 @@ An approval, once decided, stays decided. If you approved and then changed your 
 
 ## Interruption
 
-If the process dies mid-step, the run is left RUNNING with a step in flight. `resume` marks that step interrupted, reconciles every journaled operation, and continues:
+If the process dies mid-step, the run is left RUNNING with a step in flight, and the runtime's own per-run lease (below) is still live until it expires. Once `resume` is allowed to proceed, it marks that step interrupted, reconciles every journaled operation, and continues:
 
 - A manifest promotion is finished or aborted from its journal's before and after hashes.
 - A proposal being frozen is finished by re-running its persisted commit recipe, which reproduces the same commit id.
@@ -42,3 +42,5 @@ No side effect is re-executed by the runtime itself. When reconciliation shows t
 ## Locks
 
 Each run has an exclusive OS-level lock held by the process working on it, and each data directory has an executor lock held by any process that executes, resumes, or inspects. The kernel releases a lock when its holder exits by any means; a suspended holder keeps it. There is no heartbeat and no takeover, so a paused process cannot be raced by a second one.
+
+Separately, agent-runtime leases a RUNNING run in the database itself, to the process executing it, renewed on a heartbeat while that process runs. This is a different mechanism from the OS lock above: the kernel drops the OS lock the instant a crashed process exits, but a stored lease does not notice a crash and stays live until it expires (`agentrt.DefaultLeaseTTL`, 30 seconds by default). `resume` against a run whose lease is still live, whether that is because the process is genuinely still working or because it crashed and the lease has not yet run out, is refused rather than raced; repo-steward reports who holds it and until when, and that a crash becomes resumable once that wait is over.
