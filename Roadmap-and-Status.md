@@ -21,6 +21,8 @@ Milestones 0 through 5 are complete. The shipped `docs/status.md` lists every co
 - **The runtime's released modules adopted**, 2026-09-25. The adapters, renderer, trace writer, operator read models, and approval helpers this repository had built for itself now come from agent-runtime, pinned at the released `v0.2.0` with the provider adapters at their nested tags `providers/ollama/v0.1.0` and `providers/anthropic/v0.1.0`. baseline, scripted, and qwen3:30b-a3b were re-measured on that pin; the prompt and tool shapes did not change. See [Evidence and Benchmark Results](Evidence-and-Benchmark-Results).
 - **Re-pinned to agent-runtime v0.3.0**, 2026-10-01, with the provider adapters at their nested tags `providers/ollama/v0.2.0` and `providers/anthropic/v0.2.0`. The runtime release adds a per-run database lease: `resume` against a run whose lease is still live, because the process executing it is still working or because it crashed and the lease has not yet expired (30 seconds by default), now reports who holds it and until when instead of racing it. Decision arguments that do not parse as JSON are now carried out of band rather than inside `args`; `runs show` and the agent's own rendering read them through the runtime's `render.Args`, unchanged for a conversation already recorded. `steward.db` is created owner-only regardless of which store opens it first. Prompts, tool descriptions, and tool result shapes did not change, so recordings keep replaying. See [Runs, Approvals and Resume](Runs-Approvals-and-Resume) and [Reliability and Recovery](Reliability-and-Recovery).
 
+- **agent-runtime v0.3.1 adopted**, 2026-10-02, with `bench/v0.1.0`; the provider adapters stay at `v0.2.0`. Benchmarks are scored with the runtime's `bench` module: the six scores are declared as its outcome set, the committed result files were converted to its format once and mechanically with no number changed, and `bench summarize` now refuses results from different commits unless given `-mixed-commits`. The policy tests are the runtime's `testkit` conformance tables over the real tool specs, with never-assertions over generated arguments, and the tool schemas are fuzzed. `approve`, `reject`, and `cancel` go through the runtime's `approver`, printing the approval before deciding and binding the decision to the hash printed. Prompts, tool descriptions, and tool result shapes did not change, so recordings keep replaying. See [Evidence and Benchmark Results](Evidence-and-Benchmark-Results) and [Runs, Approvals and Resume](Runs-Approvals-and-Resume).
+
 ## Awaiting a decision
 
 Nothing at the moment. A second measurement of any paid model costs money and is run only on request.
@@ -35,7 +37,8 @@ In no committed order, each to be justified by a need:
 - a second upgrade per run, or multiple dependencies, under the same gates;
 - a second ecosystem, which would mean new manifest gates and validation parsers but the same runtime, sandbox, and publication path;
 - a blob table for large tool outputs in the runtime;
-- an OpenTelemetry exporter for the event log.
+- an OpenTelemetry exporter for the event log;
+- serving the runtime's approval webhook from repo-steward; the runtime's `examples/approver` already serves `steward.db` with no code here, but a reject or cancel through it skips repo-steward's own task bookkeeping.
 
 ## Not planned
 

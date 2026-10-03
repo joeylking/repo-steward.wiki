@@ -45,7 +45,7 @@ Hidden oracles are checks the agent cannot see, such as a test that would fail i
 
 ## Benchmarks
 
-`bench run` executes scenarios in a mode, on fresh fixtures, under the same code the real command uses, and writes a JSON and a Markdown result. Scores are exclusive classes with denominators stated on every line; see [Evidence and Benchmark Results](Evidence-and-Benchmark-Results) for the numbers and the scoring table. `bench summarize` renders the latest result per mode and model as one table, which is pasted into `benchmarks/README.md`.
+`bench run` executes scenarios in a mode, on fresh fixtures, under the same code the real command uses, and writes a JSON and a Markdown result. Scores are exclusive classes with denominators stated on every line; see [Evidence and Benchmark Results](Evidence-and-Benchmark-Results) for the numbers and the scoring table. Result files are in the format of agent-runtime's `bench` module. `bench summarize` renders the latest result per mode and model as one table, which is pasted into `benchmarks/README.md`; it refuses results from different commits unless given `-mixed-commits`.
 
 Rules that keep the results honest: every result file is written by the harness, never by hand; no rate is quoted without a file to point at; every run asserts the operator's checkout is unchanged; results are only comparable within one commit, because the prompt and tool shapes are part of what the model sees.
 
@@ -53,7 +53,7 @@ Rules that keep the results honest: every result file is written by the harness,
 go run ./cmd/repo-steward bench run -mode baseline
 go run ./cmd/repo-steward bench run -mode scripted
 go run ./cmd/repo-steward bench run -mode model -model ollama:qwen3:30b-a3b -repeat 2 -max-model-calls 40 -max-total-calls 1000
-go run ./cmd/repo-steward bench summarize
+go run ./cmd/repo-steward bench summarize -mixed-commits
 ```
 
 ## Smoke scenarios against public modules

@@ -8,7 +8,7 @@ Tests are organized by what they need. Most need nothing but Go and Git. Some ne
 go test -race ./...
 ```
 
-Fast, hermetic, no engine. Covers the Git wrapper, fixtures and pinned ids, snapshots and materialization, the module proxy, profile refusals, validation parsing, gate rules, readiness, policy, tools containment, the fake GitHub server, publication reconciliation, locks, and the CLI's argument handling.
+Fast, hermetic, no engine. Covers the Git wrapper, fixtures and pinned ids, snapshots and materialization, the module proxy, profile refusals, validation parsing, gate rules, readiness, policy (as agent-runtime `testkit` conformance tables and never-assertions over the real tool specs), tools containment and schema fuzzing, the fake GitHub server, publication reconciliation, locks, and the CLI's argument handling.
 
 ## Integration
 

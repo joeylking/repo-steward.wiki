@@ -16,7 +16,7 @@ Two kinds exist.
 
 **Publication.** With `-publish`, asking to publish always pauses. The approval names the frozen proposal's id and hash, so it covers exactly what you reviewed and nothing else.
 
-An approval is a row with a hash over its kind, capability, presentation, and the exact tool request. `approve` recomputes that hash before recording your decision. On `resume`, the runtime re-evaluates policy and executes the recorded request only if policy allows it or asks for precisely the approval that was granted; if policy now wants something different, the run pauses again. Approvals can expire.
+An approval is a row with a hash over its kind, capability, presentation, and the exact tool request. `approve` and `reject` print the approval to stderr before deciding, in the sanitised text form agent-runtime's webhook channel uses, and the decision carries the hash of what was printed: if the stored approval is not the one you were shown, nothing is decided. The runtime also recomputes that hash before recording your decision. On `resume`, the runtime re-evaluates policy and executes the recorded request only if policy allows it or asks for precisely the approval that was granted; if policy now wants something different, the run pauses again. Approvals can expire.
 
 ```sh
 repo-steward maintain ~/src/myrepo -mode model -publish     # exit 5: paused
