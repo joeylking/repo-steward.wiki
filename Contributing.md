@@ -24,15 +24,15 @@
 Repo Steward pins a released version of agent-runtime. For local work on both, a `go.work` covering the two modules is convenient and should stay uncommitted. To bump the pin after a runtime release:
 
 ```sh
-GOWORK=off go get github.com/joeylking/agent-runtime@v0.3.1 \
-  github.com/joeylking/agent-runtime/bench@v0.1.0 \
+GOWORK=off go get github.com/joeylking/agent-runtime@v0.3.2 \
+  github.com/joeylking/agent-runtime/bench@v0.1.1 \
   github.com/joeylking/agent-runtime/providers/ollama@v0.2.0 \
   github.com/joeylking/agent-runtime/providers/anthropic@v0.2.0
 GOWORK=off go mod tidy
 ```
 
 The benchmark vocabulary and the provider adapters are nested modules with
-their own tags (`bench/v0.1.0`, `providers/ollama/v0.2.0`,
+their own tags (`bench/v0.1.1`, `providers/ollama/v0.2.0`,
 `providers/anthropic/v0.2.0`), so each is requested separately; `bench` has
 no dependencies and moves independently of the core. Confirm new `go.sum`
 lines against `https://sum.golang.org/lookup/<module>@<version>`. Run the bump with `GOWORK=off` so it resolves from
