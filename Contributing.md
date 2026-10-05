@@ -24,7 +24,7 @@
 Repo Steward pins a released version of agent-runtime. For local work on both, a `go.work` covering the two modules is convenient and should stay uncommitted. To bump the pin after a runtime release:
 
 ```sh
-GOWORK=off go get github.com/joeylking/agent-runtime@v0.3.2 \
+GOWORK=off go get github.com/joeylking/agent-runtime@v0.4.0 \
   github.com/joeylking/agent-runtime/bench@v0.1.1 \
   github.com/joeylking/agent-runtime/providers/ollama@v0.2.0 \
   github.com/joeylking/agent-runtime/providers/anthropic@v0.2.0
