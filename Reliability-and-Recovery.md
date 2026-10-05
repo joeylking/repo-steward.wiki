@@ -21,6 +21,7 @@ The tool is built to be killed at any point and continued. This page lists what 
 | `write_file` | atomic rename means the file is either old or new; the step is interrupted; the agent decides again |
 | `run_validation` | the record is not accepted; the agent validates again |
 | freezing a proposal, between commit and ref | the recipe is re-run, producing the same commit id, and the ref is set |
+| fetching the upgrade with the proxy unreachable | not an interruption: the run ends `acquisition_failed` (exit 6) with the toolchain's message; a later run may succeed |
 | waiting for approval | nothing to recover; approve or reject, then resume |
 | the push | the remote is read: absent branch is pushed again, branch at the commit is recorded, other commit is a conflict |
 | the pull request | found by its marker in any state and recorded; a foreign pull request is a conflict |
@@ -35,13 +36,17 @@ An exclusive OS lock per run and per data directory. Held by a suspended process
 
 agent-runtime additionally leases a RUNNING run in the database to the process executing it, renewed on a heartbeat. Unlike the OS lock, a crash does not release this lease early: it stays recorded as live until it expires (30 seconds by default), so `resume` right after a crash is refused with the lease's owner and expiry rather than racing a process that may still be alive. Waiting out the expiry, then resuming again, is the recovery path; see [Runs, Approvals and Resume](Runs-Approvals-and-Resume#locks).
 
+## Baseline mode and vulnerable selection
+
+Baseline mode is never resumed, so nothing about `-select vulnerable` is persisted for `resume`; the selection is part of the run's configuration hash. Scanner and database directories are named by content and never deleted and recreated within a run; a scanner directory that fails verification is left for the operator to remove, and nothing is rebuilt automatically.
+
 ## Verification
 
 Fault points at each journaled write are compiled in under a build tag. Tests build that binary, kill it at each point, run recovery, and assert the workspace, the journal, and the remote agree. Publication interruption is tested against a fake GitHub API backed by a real bare repository.
 
 ## Operational advice
 
-- Keep the data directory on a local filesystem the engine can see.
+- Keep the data directory on a local filesystem the engine can see, owned by you and not writable by other accounts; Repo Steward refuses one that is.
 - After a crash, run `runs show <id>` before `resume` to see the last step and any pending approval.
 - Do not delete a run directory while a process might hold its lock.
 - If `resume` reports a conflict, read the evidence in the result; the remote or the workspace was changed by something other than this tool.

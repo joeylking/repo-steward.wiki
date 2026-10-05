@@ -14,7 +14,7 @@ The paid provider, `anthropic:<model>`, is constructed by no test or CI path. It
 | estimated cost per run | on recorded totals plus a projection, using the provider adapter's price table |
 | ambiguous calls | charged at the conservative estimate |
 
-Caps are written as `5`, `4.41`, or `$0.50`; anything else is refused when the flag is parsed. A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 4096 output tokens per call, and two million total tokens. `bench run` adds a total call budget and a total cost budget across all its runs. Estimates are conservative: cache writes are charged at their higher rate and the next call is projected at its maximum, so the estimated cost is at or above the bill.
+Caps are written as `5`, `4.41`, or `$0.50`; anything else is refused when the flag is parsed. A run that would exceed a limit ends before the call is made, as `limit_exhausted`, with the reason in the record. The defaults in model mode are 80 calls, 2048 output tokens requested per call (the runtime's per-call limit is 4096), and two million total tokens. `bench run` adds a total call budget and a total cost budget across all its runs. Estimates are conservative: cache writes are charged at their higher rate and the next call is projected at its maximum, so the estimated cost is at or above the bill.
 
 ## Compute
 

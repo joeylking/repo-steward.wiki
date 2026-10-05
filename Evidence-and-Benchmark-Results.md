@@ -47,7 +47,34 @@ The rows span three commits, so `bench summarize` refuses them unless given `-mi
 
 ## What the results do not show
 
-The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run; the paid model had one repeat. Five pinned scenarios against real public modules exist as a separate smoke suite, see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks); they run the deterministic pipeline, not a model. A larger corpus and a prompt revision driven by the Sonnet logs are the planned next steps.
+The scenario set is small and synthetic. They do not measure repair quality on real repositories, and they say nothing about any model that has not been run; the paid model had one repeat. Six pinned scenarios against real public modules exist as a separate smoke suite, see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks); they run the deterministic pipeline, not a model, and one of them fixes a real advisory. Repair on real repositories has been measured separately, see below. A larger corpus and a prompt revision driven by the Sonnet logs are the planned next steps.
+
+## Repair on real repositories
+
+On 2026-10-03 the model-driven repair was run for the first time on real public Go code. Three repositories were pinned where upgrading one direct dependency breaks the build and a small edit to non-test source repairs it (see [Fixtures, Scenarios and Benchmarks](Fixtures-Scenarios-and-Benchmarks#repair-scenarios-on-real-repositories)). Each break was confirmed first with `maintain -mode baseline`, which ended `regressed` after a clean baseline.
+
+The model was qwen3:30b-a3b through Ollama on an Apple M5 Max, with the default limits of model mode (40 steps, 80 model calls; the agent requests at most 2048 output tokens per call). Each scenario ran three times: twice through `maintain -mode model -record`, and once through `TestRepair`. The `maintain` output of every run is in `benchmarks/real-repair/2026-10-03/` in the repository; these runs are not scored by `bench` and are not part of the table above.
+
+| Scenario | Runs | Outcome of every run | Repaired |
+|---|---|---|---|
+| mcp-openweather-arguments | 3 | `limit_exhausted` after 6 to 7 model calls | 0 |
+| awsoremod-mcp-arguments | 3 | `limit_exhausted` after 8 to 9 model calls | 0 |
+| dictionary-ollama-format | 3 | `limit_exhausted` after 7 model calls | 0 |
+
+**No run repaired anything: 0 of 9.** Every run ended on the limit of three consecutive failed steps. No run called `write_file`, so no edit was attempted, no proposal was made, and nothing was denied by policy. Every run left the operator's checkout unmodified. Every run did select the pinned version, apply the upgrade, and run validation, which reported the break correctly.
+
+What the logs show, and what they do not:
+
+- Two failure modes account for all nine runs. On mcp-openweather the model asked `read_dependency_source` for files at guessed paths instead of listing the module's directory, which the tool supports. On the other two it read the broken file and then deliberated in prose until each of three replies hit the 2048-token cap. These are the same two patterns the synthetic results record for this model and for Claude Sonnet 5.
+- `write_file` takes a file's full content, and `pkg/aw/server.go` is 6983 bytes, so writing it back in one reply under that cap may not fit even with no deliberation. This was not measured, because no run got as far as trying.
+- The three runs per scenario are not three independent samples. The model runs at temperature 0, and the `TestRepair` run repeated one of the `maintain` runs call for call.
+- Two recorded runs were replayed once each with the model server unreachable and reproduced the same outcome and call count. One replay each is not proof that replay is deterministic, and the recordings are not committed, so these scenarios are not in the CI smoke job.
+
+Caveats: three scenarios, nine runs, one local model, one prompt. All three breaks are type changes that the compiler reports precisely, two of them are the same mcp-go change, and two of the repositories have no tests. A model that fails them, as this one did, shows that the synthetic results above do not carry over to real code for this model under these limits. Nothing here says anything about any other model.
+
+Measuring them also exposed a sandbox defect, fixed since: the kill, log, and removal calls shared one 30-second budget, so any command running longer than that failed with its output unread. See [Sandbox](Sandbox).
+
+A note on the output cap: the cap the agent requests per call is 2048 tokens; 4096 is the runtime's per-call limit, and the repository's benchmark notes were corrected on 2026-10-03 from 4096. The cut-off replies described on this page were cut off at the requested cap.
 
 ## Reproducing
 

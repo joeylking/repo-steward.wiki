@@ -6,6 +6,8 @@
 
 **A dependency author**, through module source and manifests: code that runs during tests, `go` and `toolchain` directives, `replace` directives in the dependency's own manifest, transitive requirements.
 
+**Whoever can publish to the vulnerability database or the module proxy**, through advisory text, a tampered snapshot, or publish times.
+
 **Someone with a token**, through the pull request body or branch names that reconciliation reads back from GitHub.
 
 **A local user** with write access to the data directory or the engine socket. Out of scope: they already hold the operator's privileges.
@@ -40,6 +42,11 @@
 | A crash during publication causes a second pull request | operations are journaled with markers; reconciliation finds the existing one |
 | A foreign pull request appears on the branch | reconciliation reports a conflict and stops |
 | A tool result includes the token by accident | tokens are never in tool results, arguments, or the store; the push credential is read by a helper from a process-scoped variable |
+| Advisory text in the vulnerability database tries to look like part of the pull request | database text passes through one function that escapes, bounds, and quotes it in a code span; the model never sees it |
+| A tampered scanner binary or database | sha256, build information, content hash, and modified time are verified on the host before every scan; a mismatch is an error and nothing is rebuilt; only execute mounts them, read-only |
+| A scan that was cut short reads as clean | fail-closed parsing; an inconclusive scan is reported as such and ends the run `scan_inconclusive` (one documented gap: a cut at a message boundary can only drop findings) |
+| A newly published malicious version is adopted at once | the 72-hour version cooldown; a proxy that lies about publish times defeats it |
+| An earlier validation poisons the next one through the build cache | every validation mounts a new, empty build cache |
 
 ## Where the model's judgment still matters
 

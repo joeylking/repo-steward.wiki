@@ -39,3 +39,7 @@ Every model call goes through the runtime's accounting caller, which reserves a 
 The runtime's replay package keys each response by the model name and a canonical hash of the request. `-record DIR` wraps the live model and writes every response; `-replay DIR` serves from the directory and fails on a miss rather than calling anything. CI runs model mode against recordings with the server address pointed at a closed port, so a replay that silently fell through to a live call would fail.
 
 Recordings for `qwen3:30b-a3b` on the patch-safe and breaking-minor fixtures live under `internal/steward/testdata/recordings`. They were made before the renderer moved into the runtime and replay unchanged, which is how the move was checked: a single differing byte in a rendered request would miss its key.
+
+The agent modes do not select an upgrade by vulnerability. `-select vulnerable` is available only in baseline mode and the other modes refuse it; adding it would change what the model sees, so the committed recordings would have to be re-recorded. See [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
+
+On real repositories the local model has not repaired a break: see [Evidence and Benchmark Results](Evidence-and-Benchmark-Results#repair-on-real-repositories).

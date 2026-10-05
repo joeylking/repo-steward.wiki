@@ -1,5 +1,7 @@
 # Glossary
 
+**Advisory.** An entry in the Go vulnerability database: an identifier, aliases, a summary, the affected modules and versions, and fixed versions.
+
 **Acquire profile.** The container profile that populates the module cache with network access to the configured proxy and runs no repository code.
 
 **Admission, Gate A.** The rules a staged upgrade must pass before its manifests are promoted into the workspace.
@@ -7,6 +9,10 @@
 **Approval.** A durable, hash-bound pause. Two kinds: scope expansion and publication.
 
 **Baseline.** Validation of the unchanged tree. Also the deterministic mode with no model.
+
+**Build cache.** The Go toolchain's compiled-output cache. Every validation gets a new, empty one.
+
+**Build list.** The set of module versions the toolchain selects for the build; Gate B compares it before and after tidy when an upgrade was chosen to fix an advisory.
 
 **Candidate.** A newer version of a direct dependency, with an eligibility verdict.
 
@@ -16,7 +22,11 @@
 
 **Conclusive.** A validation check whose exit code and parsed output agree.
 
+**Cooldown.** The version rule `-min-age` (72 hours by default): a version published more recently, or with no known publish time, is ineligible. Waived for the version that clears an advisory.
+
 **Data directory.** Where the store, run directories, and module cache live.
+
+**Database snapshot.** A validated copy of the Go vulnerability database in a directory named by its modified time and content hash, identified before every scan.
 
 **Destination.** The GitHub repository a proposal would be published to.
 
@@ -52,11 +62,15 @@
 
 **Protected path.** A file the agent can never write: tests, test data, CI, security files, manifests, ignore rules.
 
+**Reachability level.** How far the scanner reached for a finding: module, package, or symbol. Symbol-level findings carry a call path.
+
 **Readiness.** The list of checks a candidate tree must pass to become a proposal.
 
 **Reconciliation.** Settling journaled operations against the workspace or the remote after an interruption.
 
 **Recording, replay.** Captured model responses keyed by request hash; served in tests without a model server.
+
+**Scanner pin.** The govulncheck release built for one toolchain image, recorded with its module sum and checked by sha256 and build information before every scan.
 
 **Scope.** The number of changed source files and lines, with soft and hard limits.
 
@@ -64,8 +78,12 @@
 
 **Snapshot.** A materialized candidate tree that validation runs on.
 
+**Standard-library finding.** An advisory in Go's own standard library. It follows the toolchain image's Go version, is reported by `vulns`, and is never fixed by repo-steward.
+
 **Staging.** A writable copy of the manifests that toolchain commands operate on.
 
 **Target.** The one (module, version) chosen for this run.
+
+**Tool profile.** The container profile that builds a pinned tool, such as the scanner, with no repository source and its own fresh caches.
 
 **Toolchain image.** The digest-pinned Go image selected from the repository's `go` directive.

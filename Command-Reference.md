@@ -12,16 +12,27 @@ All commands are subcommands of `repo-steward`. Flags follow the positional argu
 | 3 | the baseline is failing or inconclusive; nothing was attempted |
 | 4 | an explained non-result: regression, blocked, scope exceeded, budget or limit exhausted, rejected |
 | 5 | the run paused for an approval; see `approve`, `reject`, and `resume` |
+| 6 | `maintain` only: the upgrade could not be fetched because the module proxy or checksum database was unreachable or failed (`acquisition_failed`); a later run may succeed |
+
+`vulns` has its own codes for 3 and 4, listed under [vulns](#vulns). `maintain -select vulnerable` ends `scan_inconclusive`, `no_vulnerabilities`, and `no_fix_available` as explained non-results, so they exit 4.
 
 Note that `go run` reports every non-zero exit as 1. Build the binary when you need the codes.
 
 ## inspect
 
 ```
-repo-steward inspect <repo-path> [-data-dir DIR] [-fixture-proxy DIR] [-pull] [-allow-major] [-dependency MODULE[@VERSION]] [-check-timeout DURATION]
+repo-steward inspect <repo-path> [-data-dir DIR] [-fixture-proxy DIR] [-pull] [-allow-major] [-dependency MODULE[@VERSION]] [-min-age DURATION] [-check-timeout DURATION]
 ```
 
-Profiles the repository at HEAD, materializes an exact snapshot, populates the module cache, discovers candidates, and validates the baseline. Makes no model call and no mutation. The working tree may be dirty; the report says so and uses HEAD's tree.
+Profiles the repository at HEAD, materializes an exact snapshot, populates the module cache, discovers candidates, and validates the baseline. Makes no model call and no mutation. The working tree may be dirty; the report says so and uses HEAD's tree. `-min-age` is the version cooldown, see below.
+
+## vulns
+
+```
+repo-steward vulns <repo-path> [-data-dir DIR] [-fixture-proxy DIR] [-vulndb DIR] [-pull] [-scan-timeout DURATION]
+```
+
+Reports the known vulnerabilities that affect the repository at HEAD, and changes nothing. It prints a JSON report on stdout and a short summary on stderr. Exit codes: 0 when the scan is conclusive and finds nothing in third-party dependencies (standard-library findings alone still exit 0, because they follow the toolchain image and cannot be acted on), 1 on an error, 2 unsupported, 3 inconclusive, 4 third-party findings present. `-vulndb DIR` uses an existing database directory instead of fetching https://vuln.go.dev; `-scan-timeout` defaults to 10 minutes. Needs the container engine and network access as described in [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
 
 ## maintain
 
@@ -29,7 +40,8 @@ Profiles the repository at HEAD, materializes an exact snapshot, populates the m
 repo-steward maintain <repo-path> -mode baseline|scripted|model
     [-scenario NAME] [-model provider:name] [-record DIR] [-replay DIR] [-max-model-calls N] [-max-cost-usd USD]
     [-author "Name <email>"] [-data-dir DIR] [-fixture-proxy DIR] [-pull]
-    [-allow-major] [-dependency MODULE[@VERSION]] [-check-timeout DURATION]
+    [-allow-major] [-dependency MODULE[@VERSION]] [-min-age DURATION]
+    [-select smallest|vulnerable [-vulndb DIR] [-scan-timeout DURATION]] [-check-timeout DURATION]
     [-scope-files-soft N] [-scope-files-hard N] [-scope-lines-soft N] [-scope-lines-hard N]
     [-publish [-destination owner/repo] [-github-api URL] [-push-url URL]] [-trace]
 ```
@@ -45,11 +57,24 @@ repo-steward maintain <repo-path> -mode baseline|scripted|model
 | `-author` | proposal commit author; defaults to the source repository's git user |
 | `-allow-major` | treat major upgrades as eligible |
 | `-dependency` | restrict eligibility to one module, or with `module@version` to one exact version; selection is skipped. Only versions newer than the current one are candidates, so a pin cannot downgrade |
+| `-min-age` | version cooldown: a version published less than this long ago, or with no known publish time, is ineligible and its candidate entry says why; default 72h; `0` turns it off. Also on `inspect`. Waived in `-select vulnerable` for the version that clears an advisory |
+| `-select` | baseline mode only: `smallest` (default) or `vulnerable`, which scans for known vulnerabilities and picks the lowest eligible upgrade that clears them. Scripted and model modes refuse `vulnerable` with exit 1. See [Vulnerabilities: Reporting and Fixing](Vulnerabilities) |
+| `-vulndb` | with `-select vulnerable`: use this database directory instead of fetching https://vuln.go.dev |
+| `-scan-timeout` | with `-select vulnerable`: bound for each scan; default 10 minutes |
 | `-scope-*` | soft and hard limits on changed source files and lines; see [Configuration](Configuration) |
 | `-publish` | verify the destination now and allow publication after approval; the token is read from `GITHUB_TOKEN` |
 | `-destination` | `owner/repo` on github.com; otherwise parsed from the source's `origin` remote |
 | `-github-api`, `-push-url` | overrides for tests against a fake server and a local bare repository |
 | `-trace` | print every runtime event to stderr |
+
+### Outcomes added for fetching and vulnerable selection
+
+| Outcome | Exit | Meaning |
+|---|---|---|
+| `acquisition_failed` | 6 | `go get` or `go mod tidy` failed because the module proxy or checksum database was unreachable (DNS, connection, timeout, TLS) or answered 5xx; the toolchain's message is in the detail. Anything not matched keeps its earlier outcome, such as `admission_refused` |
+| `scan_inconclusive` | 4 | the base scan did not complete cleanly; never read as "no vulnerabilities" |
+| `no_vulnerabilities` | 4 | a conclusive scan found nothing in third-party dependencies |
+| `no_fix_available` | 4 | nothing eligible clears any finding; a reason is given per finding |
 
 Output is a JSON result with the outcome, the selected target, the baseline and post-change validation summaries, the admission and normalization verifications, the readiness report, the proposal, run statistics, and timings.
 
@@ -93,9 +118,12 @@ repo-steward runs show <run-id> [-events] [-data-dir DIR]
 repo-steward fixture list
 repo-steward fixture setup <name> [-dest DIR]
 repo-steward fixture proxy [-dest DIR]
+repo-steward fixture vulndb [-dest DIR]
 ```
 
 `setup` materializes an embedded fixture into a real Git repository with a fixed commit identity, so the commit id is the same on every machine and is pinned. `proxy` generates a file-based module proxy for every embedded fixture module.
+
+`fixture vulndb -dest DIR` writes the synthetic vulnerability database for the fixture modules (the directory must not exist), for use with `vulns` and `-vulndb`; it needs no engine.
 
 ## snapshot
 

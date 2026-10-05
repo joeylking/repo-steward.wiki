@@ -6,6 +6,8 @@ When readiness passes, the proposal is frozen as a real commit. The recipe is pe
 
 The proposal record stores the id, the commit, the tree, the parent, the target, the changed files, the title and body, and a SHA-256 over the whole body. `proposal.Verify` recomputes the hash, reads the ref, and checks that the commit's tree and parent are the recorded ones.
 
+In vulnerable selection the body gains an advisory section naming each fixed advisory with its aliases, summary, reachability and call path at the base, and found and fixed versions; whether the dependency is direct or indirect; the third-party findings that remain and why; the count of standard-library findings and why they are not acted on; the scanner version; and the database snapshot and its modified time. Text from the database is untrusted: it goes through one function that escapes control and invisible characters, collapses whitespace to one space, replaces backticks, cuts each value to a fixed length, and places it in a code span after a fixed label, so it cannot pose as a line of the body, a commit trailer, or a mention, link, or HTML in the pull request (`TestAdvisorySection`, `TestUntrusted`). A finding that readiness did not see resolved is never listed as fixed. When the cooldown was waived for the version that clears the advisory, the body says so. The model never sees this text.
+
 The message carries trailers naming the run and the proposal, and the body states which base commit the change was validated against.
 
 ## Recovery of an interrupted freeze

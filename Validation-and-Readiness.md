@@ -19,6 +19,10 @@ Findings carry stable keys: package and message for build, package and position 
 
 A validation record stores the tree hash, the configuration hash, the toolchain image digest, the runtime step id, and the full run. Records from a step that did not complete are never accepted.
 
+## Scans
+
+With `-select vulnerable` the base tree is scanned after a clean, conclusive baseline, and the candidate tree after a clean post validation. A scan is stored beside the validation records with its tree, configuration hash, image digest, scanner version and sha256, database snapshot and modified time, Go version, the parsed scan, and the raw output compressed with its sha256 checked on read. The parser is fail-closed in the same way as validation: an inconclusive scan says nothing about vulnerabilities. Details are in [Vulnerability Scan Pipeline](Vulnerability-Scan-Pipeline).
+
 ## Baseline
 
 The unchanged tree is validated first. A conclusive failure ends the run as `baseline_failing`; an inconclusive check ends it as `baseline_inconclusive`. Neither makes a model call or a mutation. The baseline findings are what "introduced" is measured against.
@@ -35,6 +39,17 @@ The unchanged tree is validated first. A conclusive failure ends the run as `bas
 | `manifest_violation` | Gate B failed, or the target did not resolve |
 | `protected_file_changed` | the diff against base touches a protected path |
 | `scope_exceeded` | changed source files or lines exceed the hard limits |
+
+In vulnerable selection (see [Vulnerabilities: Reporting and Fixing](Vulnerabilities)) readiness adds three rules, with four failure codes, all evaluated: a conclusive post scan bound to the candidate tree and the base scan (`scan_not_bound`, `scan_inconclusive`); every targeted finding gone (`advisory_not_resolved`); nothing introduced or escalated (`advisory_introduced`).
+
+| Code | Meaning |
+|---|---|
+| `scan_not_bound` | there is no post scan bound to the candidate tree and to the base scan's configuration, image, scanner, database snapshot, and Go version |
+| `scan_inconclusive` | the post scan did not complete cleanly |
+| `advisory_not_resolved` | a targeted finding is still present, at any level or found version |
+| `advisory_introduced` | a finding is new or escalated, standard library included |
+
+Without a usable post scan all of these fail. A default run's readiness is unchanged. These rules are verified by `TestCheckScans` and, end to end, by `TestVulnerable_IntroducedAdvisoryIsNotReady`.
 
 Ready means the list is empty. `prepare_proposal` returns the list to the agent when it is not, so the agent can act on it; `validation_missing` after a normalization is the common case and the system prompt tells the model to validate again rather than give up.
 

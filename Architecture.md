@@ -25,13 +25,15 @@ The boundary is drawn so that the runtime's guarantees are simple to state and t
  baseline validation (execute profile) ──▶ baseline_failing / baseline_inconclusive stop here
         │
         ▼
- discover candidates ──▶ per-version eligibility from policy
+ discover candidates ──▶ per-version eligibility from policy (including the version cooldown)
+        │   (with -select vulnerable: scan the base tree ──▶ target = lowest eligible version that clears an advisory)
         │
         ▼
  SELECT phase: apply_upgrade ──▶ stage manifests (mutate profile) ──▶ Gate A ──▶ promote (journaled)
         │
         ▼
  REPAIR phase: read, search, write (scope on the projected diff) ──▶ normalize (Gate B) ──▶ validate the exact tree
+        │   (with -select vulnerable: scan the candidate tree; readiness checks both scans)
         │
         ▼
  PROPOSAL phase: readiness ──▶ freeze proposal commit from a persisted recipe under refs/repo-steward/proposals/<id>
@@ -48,7 +50,7 @@ The policy needs to know whether the run is selecting, repairing, or proposing, 
 
 ## Evidence binding
 
-The word "validated" is only ever used about a specific tree hash under a specific configuration hash with a specific toolchain image digest. A validation record carries all three and the runtime step that produced it. Readiness accepts a record only when the step completed and all three match the candidate tree at that moment. Any write, and any normalization, changes the tree and invalidates the evidence, which is why the system prompt tells the model that validation must be the last action before a proposal.
+The word "validated" is only ever used about a specific tree hash under a specific configuration hash with a specific toolchain image digest. A validation record carries all three and the runtime step that produced it. Readiness accepts a record only when the step completed and all three match the candidate tree at that moment. Vulnerability scans are bound the same way: each is stored with its tree, the scanner's sha256 and version, the database snapshot and its modified time, and the raw output, and readiness admits a post scan only when it is bound to the candidate tree and to the base scan's scanner and database. Any write, and any normalization, changes the tree and invalidates the evidence, which is why the system prompt tells the model that validation must be the last action before a proposal.
 
 The candidate tree is never the working tree. It is built from a temporary Git index seeded from the base tree, so ignored files cannot enter it, then materialized from raw objects with every blob's size and content verified. Validation runs on that materialization.
 
@@ -60,6 +62,10 @@ The candidate tree is never the working tree. It is built from a temporary Git i
 4. Containers run repository code with no network, a read-only snapshot and module cache, an empty environment, an unprivileged user, and limits.
 5. The operator's checkout is read once at clone time and never written.
 6. Nothing reaches a remote without a verified destination and a hash-bound approval.
+
+## Vulnerability report and vulnerable selection
+
+`vulns` snapshots and profiles HEAD as `inspect` does, provisions the database and the pinned scanner, verifies both on the host, scans in the execute profile, and reports findings split into third-party and standard library. It only reports. `maintain -mode baseline -select vulnerable` acts on the same scan: it computes targets with a pure function of the findings, the published versions, and the policy, applies the first through the unchanged gates (Gate B also compares build lists), scans the candidate with the same scanner and database, and adds the scan rules to readiness. The agent modes do not select by vulnerability. The pipeline is described in [Vulnerability Scan Pipeline](Vulnerability-Scan-Pipeline) and the user view in [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
 
 ## Recovery
 

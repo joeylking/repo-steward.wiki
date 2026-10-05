@@ -18,6 +18,8 @@ This page states what is protected, where trust changes hands, which controls ex
 | Host process to repository content | every file is untrusted; manifests are parsed, files are delivered to the model as data |
 | Host to execute containers | a read-only snapshot and cache go in; an exit code and capped output come out |
 | Host to acquire and mutate containers | manifests go in; cache and staging files come out; the network is reachable by configuration |
+| Host to the `tool` container | nothing from the repository goes in; the built scanner binary comes out, copied by the host. The network is reachable by configuration (proxy.golang.org and sum.golang.org only) |
+| Vulnerability scanner and database to the host | the pinned scanner release and the database snapshot as identified; the binary and database files on disk between provisioning and use, and the scanner's output, are the exposure. Both are mounted read-only into execute; JSON findings come out, parsed fail-closed |
 | Host to the model | prompt with repository excerpts out; decisions in, validated and policed |
 | Host to GitHub | pull request bodies and branch names come in as data; a push and a pull request go out under approval |
 
@@ -53,11 +55,27 @@ This page states what is protected, where trust changes hands, which controls ex
 
 **Against resource exhaustion and spend.** Container limits, output caps, timeouts, and step, failure, loop, call, token, cost, and time limits, plus repair budgets. Verified.
 
+**Against evidence poisoning through the build cache.** Every validation, and every readiness or tool command in execute, mounts a new, empty, randomly named build cache; execute refuses to run without one. Verified by `TestFreshBuildCache_IsolatesValidations` and the execute, baseline, and scripted fresh-cache tests. Within one validation, build, vet, and test share a cache, so code that validation runs can still affect that validation's own result.
+
+**Against another local account writing the world-writable caches.** The data directory is created owner-only and tightened or refused otherwise (`TestPrivate_CreatesTightensOrRefuses`). Verified for the modes; the mount below an owner-only parent verified on colima only, with native Linux Docker left to CI's integration job, which had not yet run this change.
+
+**Against a scanner or database other than the pinned and identified ones.** The scanner is built per image digest in the tool profile, checked against the checksum database, and verified by sha256 and build information on the host before every scan; the database snapshot is content-addressed and verified before every scan; a mismatch is an error, never a rebuild. Only execute mounts them, read-only. Verified (`TestEnsureScanner_MismatchIsRefusedNotRebuilt`, `TestFetch_Refusals`, `TestScan_TamperedInputsRefusedBeforeScan`, `TestScanMounts_ExecuteOnlyAndReadOnly`, `TestTool_IsolatedProfile`).
+
+**Against a scan that did not finish being read as clean.** The scanner's output is parsed fail-closed; an inconclusive scan is reported as such (`vulns` exit 3, outcome `scan_inconclusive`). One gap remains: a stream cut exactly at a message boundary after the analysis reported finishing cannot be detected, and can only drop findings, never add them. Verified, with that gap.
+
+**Against advisory text steering the proposal.** Database text and call paths enter the proposal body only through one function that escapes, bounds, and quotes them in a code span. Verified (`TestAdvisorySection`, `TestUntrusted`).
+
+**Against a proposal claiming an advisory fixed on evidence that does not show it.** Each scan is bound to its tree, configuration, image, scanner, database, and Go version, and readiness requires a conclusive bound post scan, every targeted finding gone, and nothing introduced or escalated. Verified (`TestCheckScans`).
+
+**Against an indirect upgrade undone by tidy.** Gate B compares build lists in vulnerable selection. Verified (`TestVerifyBuildList`).
+
+**Against a hijacked or rushed release adopted at once.** A version cooldown of 72 hours by default makes a too-new version, or one with no publish time, ineligible; vulnerable selection waives it for the version that clears an advisory and says so. Verified (`TestCooldownReason`, `TestDiscover_Cooldown`, `TestCooldown_WaivedOnlyForTheAdvisoryFix`). The publish time is what the module proxy reports; a proxy that lies about it defeats the control.
+
 ## Accepted risks
 
 | Risk | Why accepted |
 |---|---|
-| Build cache poisoning within a run | the cache is per run and discarded |
+| Build cache poisoning within one validation | each validation has its own new cache, but build, vet, and test inside it share one, so code that validation runs can affect that validation's own result |
 | Container escape | nothing beyond dropped capabilities and no-new-privileges; hostile repositories are out of scope |
 | Egress during acquisition | restricted by Go configuration, not by the operating system; no repository code runs in those profiles |
 | Malicious dependency version | the checksum database verifies integrity, not intent; code runs only in execute; the human reviews the pull request |
@@ -66,4 +84,4 @@ This page states what is protected, where trust changes hands, which controls ex
 
 ## What is not claimed
 
-Isolation sufficient for deliberately hostile repositories. OS-enforced egress control during dependency acquisition. Protection against a compromised container runtime or kernel. Protection of evidence from a local user with write access to the data directory. Confidentiality of repository content from whichever model provider is configured.
+That a proposal from vulnerable selection fixes every vulnerability: it clears the findings the scanner reports in one module, against the database snapshot it names, and a module none of whose packages the scanner loads is not reported at all. That the database is correct or complete. That a standard-library finding is fixed: none is. Isolation sufficient for deliberately hostile repositories. OS-enforced egress control during dependency acquisition. Protection against a compromised container runtime or kernel. Protection of evidence from a local user with write access to the data directory. Confidentiality of repository content from whichever model provider is configured.

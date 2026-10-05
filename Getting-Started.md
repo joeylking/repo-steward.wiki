@@ -10,6 +10,7 @@ This page takes you from nothing to a prepared proposal on a fixture repository,
 | Git | the tool drives Git with fixed arguments | any recent version |
 | A Docker-compatible engine over a unix socket | every command that runs repository code runs in a container | Docker Desktop, OrbStack, Colima, or Rancher Desktop |
 | For model mode: an Ollama server with a tool-calling model | the local model is the development provider | `qwen3:30b-a3b` and `gpt-oss:20b` have been benchmarked |
+| For `vulns` and `-select vulnerable` | build the pinned scanner, fetch the vulnerability database | network access to proxy.golang.org and sum.golang.org the first time each toolchain image is used, and to https://vuln.go.dev on every run unless `-vulndb` names a directory |
 | For publication: a fine-grained GitHub token | API calls and the push | contents and pull requests permissions on the target repository only |
 
 Nothing in the default paths calls a paid model. Nothing reaches GitHub unless you pass `-publish` and approve.
@@ -51,9 +52,25 @@ go run ./cmd/repo-steward maintain ~/tmp/patch-safe -mode baseline \
 
 `inspect` prints a JSON report: the repository profile, the baseline validation with each check's status and whether it was conclusive, and every outdated direct dependency with each newer version marked eligible or not. `maintain -mode baseline` selects the smallest eligible upgrade, applies it, validates, and freezes a proposal; the output names the proposal commit and the files it changes.
 
+### Vulnerability report
+
+Build the binary first, because `go run` hides exit codes. The synthetic database plants advisories in the fixture modules, so this needs no network beyond building the scanner once per toolchain image:
+
+```sh
+go build -o ~/tmp/repo-steward ./cmd/repo-steward
+~/tmp/repo-steward fixture vulndb -dest ~/tmp/vulndb
+~/tmp/repo-steward vulns ~/tmp/patch-safe -fixture-proxy ~/tmp/proxy -vulndb ~/tmp/vulndb
+~/tmp/repo-steward maintain ~/tmp/patch-safe -mode baseline -select vulnerable \
+  -vulndb ~/tmp/vulndb -author "Your Name <you@example.com>" -fixture-proxy ~/tmp/proxy
+```
+
+The first reports the fixture's advisory and exits 4; the second picks the lowest version that clears it and proposes it only if a second scan confirms. See [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
+
 ## Your own repository
 
 Your repository must be a single Go module with `go.mod` at the root, committed (a dirty checkout is refused), without vendoring, workspaces, submodules, cgo, or local `replace` directives. `inspect` tells you if it is unsupported and why.
+
+For a repository with real dependencies, note that `inspect` and `maintain` apply a 72-hour version cooldown by default: a version published more recently, or with no publish time from the proxy, is listed as ineligible with the reason. `-min-age 0` turns it off.
 
 ```sh
 go run ./cmd/repo-steward inspect ~/src/myrepo

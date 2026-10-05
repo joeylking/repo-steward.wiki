@@ -2,7 +2,7 @@
 
 ## What stays on the machine
 
-Everything by default. Without `-publish`, a run makes no outbound connection except, in non-fixture mode, the Go toolchain's module proxy and checksum database during acquisition, and in model mode, the configured model server. The data directory holds the run records, the scratch clone, snapshots, and the module cache. Nothing is uploaded, reported, or telemetered.
+Everything by default. Without `-publish`, a run makes no outbound connection except, in non-fixture mode, the Go toolchain's module proxy and checksum database during acquisition, in model mode, the configured model server, and for `vulns` and `maintain -select vulnerable`, proxy.golang.org and sum.golang.org to build the scanner (the first time each toolchain image is used, even with a fixture proxy) and https://vuln.go.dev for the database on every run unless `-vulndb` names a directory. The scan itself runs with no network. The data directory holds the run records, the scratch clone, snapshots, the module cache, the scanner built for each toolchain image, and fetched vulnerability database snapshots. It is created owner-only (0700). Nothing is uploaded, reported, or telemetered.
 
 ## What the model sees
 
@@ -16,7 +16,7 @@ With `-publish` and after approval: a branch with one commit, the proposal, and 
 
 ## What the records contain
 
-The SQLite store keeps every decision the agent made, including the model's stated reason, every tool request and its result, every policy verdict, every model call with token counts and latency, and every approval with who granted it and any note. Tool results include file contents the agent read, so the store contains repository content. Treat the data directory with the sensitivity of the repositories it has processed.
+The SQLite store keeps every decision the agent made, including the model's stated reason, every tool request and its result, every policy verdict, every model call with token counts and latency, and every approval with who granted it and any note. Vulnerability scans are stored too: the parsed result and the raw scanner output, compressed, which quotes repository symbols and file names. Tool results include file contents the agent read, so the store contains repository content. Treat the data directory with the sensitivity of the repositories it has processed.
 
 Tokens are never written to the store, to logs, or to the trace output.
 

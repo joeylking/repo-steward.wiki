@@ -23,6 +23,10 @@ Any violation is `admission_refused` and nothing is promoted.
 
 Gate A's rules again, plus: the target is still a direct dependency, not demoted to indirect by tidy; a second tidy changes nothing; `go mod verify` passes against the cache; and the target resolves to the requested version. Violations are `normalization_refused`.
 
+### Build-list rules (vulnerable selection)
+
+When the upgrade was chosen to fix an advisory, Gate B also compares the build list the toolchain selects before and after tidy. The target must be selected at exactly its version, every other module that enters or moves up must be in the target's closure, and nothing moves down. A tidy that drops an indirect requirement and so reselects the vulnerable version is refused, which a plain upgrade check would not notice. The rules are verified by `TestVerifyBuildList` and, against the real toolchain at the gates, by `TestBuildListGate_TidyDroppingAnIndirectTargetIsRefused` (fixture `indirect-dropped`). A scan cannot reach that case today: govulncheck reports only modules whose packages it loads, and tidy keeps the requirement of every such module.
+
 ## Promotion journal
 
 Moving staged manifests into the workspace is two file writes that a crash can split. Before the first write, a promotion row records the kind, the target, the SHA-256 of both manifests before and after, and the staging directory. The status moves through promoting, then promoted or aborted.

@@ -6,7 +6,9 @@
 
 No model. The pipeline selects the smallest eligible upgrade, applies it, normalizes manifests, validates the exact result, and freezes a proposal if readiness passes. It cannot edit source, so any upgrade that breaks the build ends as `regressed`, an honest non-result with no claim. Use it to see what a repository's upgrade would do with no repair, as a control in benchmarks, and as the floor the agents are measured against.
 
-Selection order: patch before minor before major, the highest version within that class, alphabetical module on ties.
+Selection order: patch before minor before major, then the first module in alphabetical order that has a target in that class, then the highest version of that module in that class. Only versions allowed by the policy and, unless `-min-age 0`, published at least `-min-age` ago (72 hours by default) are eligible.
+
+With `-select vulnerable` the selection is different: baseline mode scans for known vulnerabilities and picks the lowest eligible upgrade that clears them, in a direct or an indirect dependency, then proposes it only if a second scan shows the advisory gone and nothing new. This is the only place a vulnerability influences what is upgraded: the scripted and model modes refuse the flag. Standard-library findings are reported but not fixed. See [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
 
 ## scripted
 

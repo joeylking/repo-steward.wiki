@@ -15,12 +15,18 @@ runs/<id>/work                scratch clone (working tree)
 runs/<id>/gitdir              its Git directory, kept outside the tree
 runs/<id>/snapshots/<tree>    materialized candidate trees
 runs/<id>/staging/<id>        manifest staging copies
-runs/<id>/gocache-<nonce>     per-invocation build cache, removed at exit
+runs/<id>/gocache-<nonce>     a new, empty build cache for every validation, removed at the end of the run
 runs/<id>/run.lock            per-run lock
 cache/mod/<module>            module cache per target module path
+tools/govulncheck-<version>-<image digest>/
+                              the vulnerability scanner built for that image, with its sha256 and build record
+vulndb/vulndb-<modified>-<hash>/
+                              a fetched vulnerability database snapshot, named by its content
 ```
 
-The module cache is written by the Go toolchain with read-only permissions. To delete a data directory, restore write permission first.
+The data directory is created owner-only (0700). One that group or others can only read or enter is tightened to 0700; one they can write, or that another account owns, is refused with a message naming the path, its mode, and the fix. The build cache and staging roots are owner-only too; the engine resolves the bind mounts itself, so containers still reach the caches below. Verified for the modes, and the mount below an owner-only parent on colima only; native Linux Docker is covered by CI's integration job, which had not yet run this change.
+
+The module cache is written by the Go toolchain with read-only permissions. To delete a data directory, restore write permission first. The scanner and database directories are named by content and never deleted and recreated within a run; a scanner directory that fails verification is left for you to remove.
 
 ## Dependency policy
 
@@ -30,6 +36,12 @@ The module cache is written by the Go toolchain with read-only permissions. To d
 | `-dependency MODULE[@VERSION]` | none | only this module, or only this exact version of it, is eligible; selection is skipped; an older pin yields no candidate |
 
 Pre-release and pseudo-versions are never eligible. Minor and patch upgrades are eligible by default.
+
+| Flag | Default | Effect |
+|---|---|---|
+| `-min-age DURATION` | 72h | version cooldown on `maintain` and `inspect`: a version published less than this long ago, or with no known publish time, is ineligible with the reason; `0` disables it. This changed behaviour from releases before it. In `-select vulnerable` it is waived for the version that clears an advisory, and the result (`cooldown_waived`) and the proposal say so |
+
+Vulnerability options: `-select smallest|vulnerable` (baseline mode only), `-vulndb DIR`, and `-scan-timeout` (default 10 minutes). The scanner versions are pinned in the tool per Go minor, like the toolchain images. See [Vulnerabilities: Reporting and Fixing](Vulnerabilities).
 
 ## Scope limits
 
@@ -44,11 +56,11 @@ Scope counts changed source files and lines against the base commit, computed on
 
 ## Run limits
 
-Set by mode. Model mode defaults: 40 steps, 80 model calls including retries, 4096 output tokens per call, two million total tokens, a loop threshold of three identical call-and-result pairs, three consecutive failed steps. `-max-model-calls` overrides the call cap. Repair budgets: eight validation cycles, and three consecutive validations with the same introduced findings.
+Set by mode. Model mode defaults: 40 steps, 80 model calls including retries, 2048 output tokens requested per call (the runtime's per-call limit is 4096), two million total tokens, a loop threshold of three identical call-and-result pairs, three consecutive failed steps. `-max-model-calls` overrides the call cap. Repair budgets: eight validation cycles, and three consecutive validations with the same introduced findings.
 
 ## Validation
 
-`-check-timeout` (default 10 minutes) bounds each of build, vet, and test. The checks are the toolchain's own; custom commands are not read from the repository.
+`-check-timeout` (default 10 minutes) bounds each of build, vet, and test. Every validation gets its own new build cache, so a later validation does not reuse what an earlier one compiled; measured on 2026-10-03 on colima, `TestBaseline_PatchSafeProducesVerifiedProposal` went from a median of 6.0 seconds (nine runs) to 9.3 (six runs). The checks are the toolchain's own; custom commands are not read from the repository.
 
 ## Toolchain images
 

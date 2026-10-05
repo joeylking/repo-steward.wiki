@@ -20,6 +20,10 @@ A test fails before any change, so no upgrade is attempted and no model is calle
 
 In baseline mode that is expected for any upgrade that needs a repair. Use model mode.
 
+## The run ended `acquisition_failed` with exit code 6
+
+The module proxy or checksum database was unreachable or failed (DNS, connection, timeout, TLS, or a 5xx answer) while the toolchain fetched the upgrade; the toolchain's message is in the result. It says nothing about the upgrade itself, and a later run may succeed. Check your network or proxy and run again.
+
 ## The run paused with exit code 5
 
 An approval is pending. `runs show <id>` shows its presentation; `approve` or `reject`, then `resume`.
@@ -27,6 +31,26 @@ An approval is pending. `runs show <id>` shows its presentation; `approve` or `r
 ## I approved a run and want to close it instead
 
 `reject` only works on a pending approval. Use `repo-steward cancel <run-id>`; the run ends as `cancelled` and nothing is executed or pushed.
+
+## A version I expected is listed as ineligible
+
+The version cooldown: a version published less than `-min-age` ago (72 hours by default), or one the module proxy gives no publish time for, is ineligible and its candidate entry says why. Pass `-min-age 0` to turn it off, or wait. In `-select vulnerable` the version that clears an advisory is exempt.
+
+## `vulns` exits 4, or `maintain -select vulnerable` does not propose anything
+
+`vulns` exits 4 when third-party findings are present; that is the report, not a failure. For `maintain`, the outcome says why: `scan_inconclusive` (the scan did not complete cleanly; the reason is given, and it is never read as "no vulnerabilities"), `no_vulnerabilities` (nothing in third-party dependencies; standard-library findings are listed but not acted on), `no_fix_available` (no eligible version clears any finding; a reason per finding is given), or `regressed` (the upgrade that clears the advisory breaks the build, which the deterministic pipeline cannot repair). A scan that exits 3 is inconclusive; read the `reason` in the report.
+
+## Standard-library findings are reported but never fixed
+
+They follow the Go version of the toolchain image, and Repo Steward never changes the `go` directive. `vulns` lists them for information and still exits 0 if they are the only findings.
+
+## The scanner or the database fails verification
+
+Before every scan the scanner's sha256 and build information and the database's content hash and modified time are checked on the host. A mismatch is an error and nothing is scanned or rebuilt. Remove the scanner's directory under `tools/` in the data directory to rebuild it, or the database's under `vulndb/` to fetch it again.
+
+## The data directory is refused as insecure
+
+The data directory must be owner-only. One that group or others can write, or that another account owns, is refused with a message naming the path, its mode, and the fix; one they can only read or enter is tightened to 0700.
 
 ## Resume says it needs -fixture-proxy
 

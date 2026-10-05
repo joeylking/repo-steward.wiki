@@ -41,6 +41,10 @@ released tags.
 
 Runtime abstractions are added only when this project needs them.
 
+## Vulnerability work
+
+The scan code keeps three rules: parse the scanner's output fail-closed, verify the scanner and the database on the host immediately before every scan and never rebuild on a mismatch, and pass any database text into a proposal only through the one bounding function. Its tests need the network; see [Testing](Testing) and [Vulnerability Scan Pipeline](Vulnerability-Scan-Pipeline).
+
 ## Adding a tool
 
 1. Add the name to `steward/names`.
