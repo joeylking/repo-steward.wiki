@@ -24,6 +24,8 @@ vulndb/vulndb-<modified>-<hash>/
                               a fetched vulnerability database snapshot, named by its content
 ```
 
+Upgrading across agent-runtime v0.5.0 migrates `steward.db` on its first open (migration 6 chains the audit events). Stop every older `repo-steward` process and `agentrt` binary before that first open: an older binary's events would carry no hash, and a v0.4.0 binary refuses a migrated database.
+
 The data directory is created owner-only (0700). One that group or others can only read or enter is tightened to 0700; one they can write, or that another account owns, is refused with a message naming the path, its mode, and the fix. The build cache and staging roots are owner-only too; the engine resolves the bind mounts itself, so containers still reach the caches below. Verified for the modes, and the mount below an owner-only parent on colima only; native Linux Docker is covered by CI's integration job, which had not yet run this change.
 
 The module cache is written by the Go toolchain with read-only permissions. To delete a data directory, restore write permission first. The scanner and database directories are named by content and never deleted and recreated within a run; a scanner directory that fails verification is left for you to remove.
